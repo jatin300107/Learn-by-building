@@ -66,12 +66,32 @@ print("got embeddings")
 query = "what happens when retrieval fails"
 embeded_query = embed(query)
 text_similarities = []
-for text , embedding in zip(chunks,embeddings):
+for (idx,text), embedding in zip(enumerate(chunks),embeddings):
     similarity = cosineSimilarty(embeded_query,embedding)
-    text_similarities.append((similarity,text))
+    text_similarities.append((similarity,idx,text))
+text_similarities.sort()
+topk = text_similarities[-3:]
+def build_context(topk,overlap=30):
+    sorted_topk = sorted(topk,key=lambda x : x[1])
+    merged = sorted_topk[0][2] 
+    for i in range(1, len(sorted_topk)):
+        prev_idx = sorted_topk[i-1][1]
+        curr_idx, curr_text = sorted_topk[i][1], sorted_topk[i][2]
+        
+        if curr_idx == prev_idx + 1:
+           
+            words = curr_text.split()
+            merged += " " + " ".join(words[overlap:])
+        else:
+           
+            merged += "\n\n" + curr_text
+    return merged
 
-top3 = text_similarities[-3:]
-context = "\n\n".join(chunk for score, chunk in top3)
+
+
+    
+
+context = build_context(topk=topk)
 print(context)
 
 
